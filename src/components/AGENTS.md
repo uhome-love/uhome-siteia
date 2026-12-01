@@ -1,0 +1,1 @@
+- Mapbox maps are billed per load: PropertyMap creates the GL map only on tap (static image before); isBotBrowser never creates one. Why: automatic maps drove 126k billed loads.

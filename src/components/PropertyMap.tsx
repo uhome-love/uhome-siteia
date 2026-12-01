@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
+import { isBotBrowser } from "@/lib/gtag";
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN || "pk.eyJ1IjoibHVjYXN1aG9tZSIsImEiOiJjbW16c2l2dmUwYmxsMnJwdDI2bGxrazBkIn0.B4dp727gJlQQIWTci7GpFQ";
 
@@ -16,6 +17,8 @@ export function PropertyMap({ neighborhood, city, lat = -30.0277, lng = -51.2287
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [mapError, setMapError] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
+  // O mapa interativo é cobrado por carregamento no Mapbox: só cria quando a pessoa toca no mapa.
+  const [interativo, setInterativo] = useState(false);
 
   // Lazy load: only init map when visible in viewport
   useEffect(() => {
@@ -35,7 +38,7 @@ export function PropertyMap({ neighborhood, city, lat = -30.0277, lng = -51.2287
   }, []);
 
   useEffect(() => {
-    if (!isVisible || !mapContainer.current || mapRef.current) return;
+    if (!interativo || !mapContainer.current || mapRef.current) return;
     if (!MAPBOX_TOKEN) {
       setMapError(true);
       return;
@@ -87,7 +90,7 @@ export function PropertyMap({ neighborhood, city, lat = -30.0277, lng = -51.2287
       mapRef.current?.remove?.();
       mapRef.current = null;
     };
-  }, [isVisible, lat, lng]);
+  }, [interativo, lat, lng]);
 
   const fallbackMap = mapError || !MAPBOX_TOKEN;
   const estatico = MAPBOX_TOKEN ? `https://api.mapbox.com/styles/v1/mapbox/streets-v12/static/pin-l+5B6CF9(${lng},${lat})/${lng},${lat},15,0/640x360@2x?attribution=false&logo=false&access_token=${MAPBOX_TOKEN}` : "";
@@ -99,9 +102,16 @@ export function PropertyMap({ neighborhood, city, lat = -30.0277, lng = -51.2287
         {fallbackMap ? (
           <iframe title="Mapa do imóvel" src={mapUrl} className="h-full w-full border-0" loading="lazy" referrerPolicy="no-referrer" />
         ) : (
-          <div className="relative h-full w-full bg-muted" style={estatico ? { backgroundImage: `url("${estatico}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
+          <div
+            className="relative h-full w-full bg-muted"
+            role={interativo ? undefined : "button"}
+            tabIndex={interativo ? undefined : 0}
+            aria-label={interativo ? undefined : "Abrir mapa interativo"}
+            onClick={() => { if (!interativo && !isBotBrowser()) setInterativo(true); }}
+            onKeyDown={(e) => { if (!interativo && (e.key === "Enter" || e.key === " ") && !isBotBrowser()) { e.preventDefault(); setInterativo(true); } }}
+            style={estatico && isVisible ? { backgroundImage: `url("${estatico}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
             {!estatico && <MapPin className="absolute left-1/2 top-1/2 h-8 w-8 -translate-x-1/2 -translate-y-1/2 text-muted-foreground/40" />}
-            {isVisible && <div ref={mapContainer} className="absolute inset-0" />}
+            {interativo && <div ref={mapContainer} className="absolute inset-0" />}
           </div>
         )}
       </div>

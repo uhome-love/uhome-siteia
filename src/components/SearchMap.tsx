@@ -6,6 +6,7 @@ import { Search, X, Bed, Maximize, ToggleLeft, ToggleRight, PenTool, Navigation,
 import { useFavoritos } from "@/hooks/useFavoritos";
 import { motion, AnimatePresence } from "framer-motion";
 import type mapboxgl from "mapbox-gl";
+import { isBotBrowser } from "@/lib/gtag";
 
 // Lazy-loaded mapbox reference — filled on first mount, NOT at module parse time
 let mapboxModule: typeof import("mapbox-gl") | null = null;
@@ -293,6 +294,8 @@ export function SearchMap({ pins = [], hoveredId, onPinHover, onBoundsSearch, on
   // Init map once — wait for mapbox module
   useEffect(() => {
     if (initRef.current || !containerRef.current) return;
+    // Robôs e navegadores automatizados não criam mapa: cada mapa é cobrado no Mapbox.
+    if (isBotBrowser()) return;
     initRef.current = true;
 
     getMapboxReady().then((mb) => {
